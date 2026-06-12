@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Nimbus Link</title>
+<meta name="theme-color" content="#0A0E12" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0A0E12;
+    --surface:#131A22;
+    --surface-2:#1B232C;
+    --line:#26313C;
+    --text:#E8EEF3;
+    --muted:#7C8A99;
+    --accent:#F2A33C;
+    --accent-dim:#5A4322;
+    --good:#5FD68F;
+    --bad:#EF5B5B;
+    --radius:18px;
+    --radius-sm:12px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Noto Sans Ethiopic','Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+    user-select:none;
+  }
+  .app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom) 14px;
+  }
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 2px 10px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:14px; height:14px; border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 0 0 rgba(242,163,60,.5);
+    animation:pulse-mark 2.4s ease-out infinite;
+  }
+  @keyframes pulse-mark{
+    0%{box-shadow:0 0 0 0 rgba(242,163,60,.55);}
+    70%{box-shadow:0 0 0 10px rgba(242,163,60,0);}
+    100%{box-shadow:0 0 0 0 rgba(242,163,60,0);}
+  }
+  .brand h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:19px; font-weight:700; letter-spacing:.02em; margin:0;
+  }
+  .mode-switch{
+    display:flex; background:var(--surface); border-radius:999px;
+    padding:3px; border:1px solid var(--line);
+  }
+  .mode-switch button{
+    border:none; background:transparent; color:var(--muted);
+    font-family:'Noto Sans Ethiopic','Inter',sans-serif;
+    font-size:13px; font-weight:600; padding:7px 14px; border-radius:999px;
+    cursor:pointer; transition:all .2s ease;
+  }
+  .mode-switch button.active{
+    background:var(--accent); color:#1A1300;
+  }
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative; width:100%; aspect-ratio:3/4;
+    background:#000; border-radius:var(--radius);
+    overflow:hidden; border:1px solid var(--line);
+  }
+  .stage video{
+    width:100%; height:100%; object-fit:cover; display:block;
+    background:#000;
+  }
+  .stage video.hidden{display:none;}
+  .stage-empty{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:10px;
+    color:var(--muted); text-align:center; padding:0 30px;
+  }
+  .stage-empty svg{width:46px; height:46px; opacity:.5;}
+  .stage-empty p{margin:0; font-size:13.5px; line-height:1.6;}
+
+  .status-pill{
+    position:absolute; top:12px; left:12px;
+    display:flex; align-items:center; gap:8px;
+    background:rgba(10,14,18,.6); backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:999px; padding:6px 12px 6px 10px;
+    font-size:12.5px; font-weight:600;
+  }
+  .status-pill .dot{
+    width:8px; height:8px; border-radius:50%; background:var(--muted);
+    flex-shrink:0;
+  }
+  .status-pill .dot.live{background:var(--good); animation:pulse-mark 2s ease-out infinite;}
+  .status-pill .dot.bad{background:var(--bad);}
+
+  .battery-pill{
+    position:absolute; top:12px; right:12px;
+    display:flex; align-items:center; gap:6px;
+    background:rgba(10,14,18,.6); backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:999px; padding:6px 12px;
+    font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600;
+  }
+  .battery-pill svg{width:16px; height:16px;}
+
+  .dark-overlay{
+    position:absolute; inset:0; background:#000;
+    display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:6px; z-index:5;
+    transition:opacity .3s ease;
+  }
+  .dark-overlay.hidden{display:none;}
+  .dark-overlay .dim-dot{
+    width:6px; height:6px; border-radius:50%; background:var(--accent);
+    animation:pulse-mark 3s ease-out infinite;
+  }
+  .dark-overlay p{color:#3A3A3A; font-size:11px; margin:8px 0 0;}
+
+  /* ---------- panels ---------- */
+  .panel{
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--radius); padding:14px;
+    margin-top:12px;
+  }
+  .panel-title{
+    font-size:11px; font-weight:700; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--muted); margin:0 0 10px;
+  }
+
+  /* connect */
+  .code-row{display:flex; gap:8px;}
+  .code-row input{
+    flex:1; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:var(--radius-sm); color:var(--text);
+    font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:600;
+    letter-spacing:.15em; text-align:center; padding:12px; min-width:0;
+  }
+  .code-row input:focus{outline:none; border-color:var(--accent);}
+  .btn-accent{
+    background:var(--accent); color:#1A1300; border:none;
+    border-radius:var(--radius-sm); font-weight:700; font-size:14.5px;
+    padding:12px 18px; cursor:pointer; font-family:'Noto Sans Ethiopic',sans-serif;
+    transition:transform .12s ease;
+  }
+  .btn-accent:active{transform:scale(.96);}
+  .btn-accent[disabled]{opacity:.45;}
+  .home-code-display{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface-2); border:1px dashed var(--line);
+    border-radius:var(--radius-sm); padding:14px 16px;
+  }
+  .home-code-display .code{
+    font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700;
+    letter-spacing:.2em; color:var(--accent);
+  }
+  .home-code-display .copy-btn{
+    background:var(--surface); border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:8px 12px; font-size:12px; cursor:pointer;
+    font-family:'Noto Sans Ethiopic',sans-serif;
+  }
+  .hint{color:var(--muted); font-size:12px; margin:8px 2px 0; line-height:1.7;}
+
+  /* gauges */
+  .gauges{display:flex; gap:14px; align-items:center;}
+  .ring-wrap{position:relative; width:74px; height:74px; flex-shrink:0;}
+  .ring-wrap svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none; stroke:var(--surface-2); stroke-width:8;}
+  .ring-fg{fill:none; stroke:var(--accent); stroke-width:8; stroke-linecap:round;
+    transition:stroke-dasharray .5s ease, stroke .3s ease;}
+  .ring-label{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:700;
+  }
+  .gauge-info{flex:1; display:flex; flex-direction:column; gap:4px;}
+  .gauge-info .cap{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em;}
+  .charge-row{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600;}
+  .charge-row svg{width:18px; height:18px;}
+  .charge-row.charging svg{color:var(--good);}
+  .charge-row.discharging svg{color:var(--muted);}
+  .battery-fact{font-size:12px; color:var(--muted);}
+
+  /* controls */
+  .controls{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  .ctrl{
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    background:var(--surface-2); border:1px solid var(--line);
+    border-radius:var(--radius-sm); padding:13px 4px; cursor:pointer;
+    color:var(--text); font-family:'Noto Sans Ethiopic',sans-serif;
+    font-size:11.5px; font-weight:600; transition:all .15s ease;
+  }
+  .ctrl svg{width:22px; height:22px;}
+  .ctrl:active{transform:scale(.95);}
+  .ctrl.off{color:var(--muted);}
+  .ctrl.danger{border-color:rgba(239,91,91,.3);}
+  .ctrl.danger.active{background:rgba(239,91,91,.15); color:var(--bad); border-color:var(--bad);}
+  .ctrl.on{background:rgba(242,163,60,.12); border-color:var(--accent); color:var(--accent);}
+
+  /* snapshot modal */
+  .modal{
+    position:fixed; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:50; padding:24px;
+  }
+  .modal.hidden{display:none;}
+  .modal-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; max-width:100%; width:100%; max-width:380px;
+  }
+  .modal-card img{width:100%; border-radius:var(--radius-sm); display:block; margin-bottom:12px;}
+  .modal-actions{display:flex; gap:10px;}
+  .modal-actions a, .modal-actions button{
+    flex:1; text-align:center; text-decoration:none;
+    padding:11px; border-radius:var(--radius-sm); font-weight:700; font-size:13.5px;
+    font-family:'Noto Sans Ethiopic',sans-serif; cursor:pointer; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--text);
+  }
+  .modal-actions a.primary, .modal-actions button.primary{background:var(--accent); color:#1A1300; border:none;}
+
+  /* footer */
+  .foot{
+    text-align:center; color:var(--muted); font-size:11px; padding:16px 8px 6px;
+    line-height:1.8;
+  }
+  .foot b{color:var(--text);}
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+    background:var(--surface); border:1px solid var(--line); color:var(--text);
+    padding:10px 18px; border-radius:999px; font-size:13px; font-weight:600;
+    opacity:0; transition:opacity .25s ease; pointer-events:none; z-index:60;
+    max-width:88%; text-align:center;
+  }
+  .toast.show{opacity:1;}
+
+  .section-hide{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <h1>Nimbus Link</h1>
+    </div>
+    <div class="mode-switch" id="modeSwitch">
+      <button data-mode="home" class="active">ቤት ስልክ</button>
+      <button data-mode="viewer">የእኔ ስልክ</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- VIDEO STAGE -->
+    <div class="stage">
+      <video id="localVideo" autoplay playsinline muted></video>
+      <video id="remoteVideo" autoplay playsinline class="hidden"></video>
+
+      <div class="stage-empty" id="stageEmpty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 8v8M9 8v8M3 6h18v12H3V6z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p id="stageEmptyText">ካሜራ ለመጀመር ከታች ይጫኑ</p>
+      </div>
+
+      <div class="status-pill" id="connStatus">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">አልተገናኘም</span>
+      </div>
+
+      <div class="battery-pill" id="battPill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4" stroke-linecap="round"/></svg>
+        <span id="battPillText">--%</span>
+      </div>
+
+      <div class="dark-overlay hidden" id="darkOverlay">
+        <span class="dim-dot"></span>
+        <p id="darkOverlayText">ለማብራት ይጫኑ</p>
+      </div>
+    </div>
+
+    <!-- CONNECT PANEL -->
+    <section class="panel" id="connectPanel">
+      <p class="panel-title" id="connectTitle">ግንኙነት</p>
+
+      <!-- home view -->
+      <div id="homeConnectView">
+        <div class="home-code-display">
+          <span class="code" id="homeCode">----</span>
+          <button class="copy-btn" id="copyCodeBtn">ኮድ ቅዳ</button>
+        </div>
+        <p class="hint">ይህን ኮድ በሌላው ስልክ (የእኔ ስልክ) ላይ "የቤት ኮድ" ብለህ አስገብተህ "አገናኝ" ተጫን። ሁለቱም ስልኮች ኢንተርኔት ላይ መሆን አለባቸው።</p>
+      </div>
+
+      <!-- viewer view -->
+      <div id="viewerConnectView" class="section-hide">
+        <div class="code-row">
+          <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="የቤት ኮድ" />
+          <button class="btn-accent" id="connectBtn">አገናኝ</button>
+        </div>
+        <p class="hint">በቤት ስልክ ላይ የሚታየውን 4-ዲጂት ኮድ እዚህ አስገባ።</p>
+      </div>
+    </section>
+
+    <!-- BATTERY GAUGES -->
+    <section class="panel">
+      <p class="panel-title" id="gaugeTitle">የቤት ስልክ ባትሪ</p>
+      <div class="gauges">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 100 100" width="74" height="74">
+            <circle class="ring-bg" cx="50" cy="50" r="42"/>
+            <circle class="ring-fg" id="battRing" cx="50" cy="50" r="42" stroke-dasharray="0 264"/>
+          </svg>
+          <div class="ring-label" id="battRingLabel">--%</div>
+        </div>
+        <div class="gauge-info">
+          <span class="cap">ኃይል መሙያ</span>
+          <div class="charge-row" id="chargeRow">
+            <svg viewBox="0 0 24 24" fill="currentColor" id="chargeIcon"><path d="M11 21v-7H7l6-12v7h4l-6 12z"/></svg>
+            <span id="chargeText">እየለቀ ነው</span>
+          </div>
+          <span class="battery-fact" id="battFact">ምልክት ለማያያዣ ኮድ ይጠብቅ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTROLS -->
+    <section class="panel">
+      <p class="panel-title">መቆጣጠሪያ</p>
+      <div class="controls">
+        <button class="ctrl" id="flipBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          ካሜራ ቀይር
+        </button>
+        <button class="ctrl on" id="micBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="micLabel">ድምፅ ክፍት</span>
+        </button>
+        <button class="ctrl" id="snapBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-2h6l2 2h3v12H4V7z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5"/></svg>
+          ፎቶ ቅረጽ
+        </button>
+        <button class="ctrl danger" id="stopBtn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          <span id="stopLabel">ካሜራ አቁም</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- BACKGROUND / SCREEN SECTION (home mode only) -->
+    <section class="panel" id="bgPanel">
+      <p class="panel-title">ስክሪን & ባትሪ ቆጣቢ</p>
+      <div class="controls" style="grid-template-columns:repeat(2,1fr);">
+        <button class="ctrl" id="wakeBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="wakeLabel">ክትትል ጀምር (ስክሪን ክፍት)</span>
+        </button>
+        <button class="ctrl" id="dimBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="5"/></svg>
+          ስክሪን አጥፋ (ካሜራ ይቀጥላል)
+        </button>
+      </div>
+      <p class="hint" id="bgHint">"ክትትል ጀምር" ስልኩ እንዳይተኛ ያደርገዋል እና ካሜራው ሳይቆም ይቆያል። "ስክሪን አጥፋ" የስክሪኑን ብርሃን ወደ ዜሮ ያደርገዋል (ካሜራ/ግንኙነት ይቀጥላሉ) ለባትሪ ቆጠባ። ለማብራት ጥቁር ቦታውን ይጫኑ።</p>
+    </section>
+  </main>
+
+  <div class="foot">
+    <p><b>Nimbus Link</b> — ግላዊ ካሜራ ማገናኛ<br/>ግንኙነቱ ቀጥታ ከስልክ ወደ ስልክ (peer-to-peer) ነው፤ ምንም ቪድዮ በሰርቨር ላይ አይቀመጥም።</p>
+  </div>
+</div>
+
+<!-- snapshot modal -->
+<div class="modal hidden" id="snapModal">
+  <div class="modal-card">
+    <img id="snapImg" alt="snapshot" />
+    <div class="modal-actions">
+      <a id="snapDownload" class="primary" download="nimbus-photo.jpg">አውርድ</a>
+      <button id="snapClose">ዝጋ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* =========================================================
+   NIMBUS LINK
+   Peer-to-peer two-phone camera / mic / battery monitor.
+   "Home" device shares its camera+mic+battery.
+   "Viewer" device (carried) watches & sends commands.
+
+   Runs inside an Android WebView. window.AndroidApp (if present)
+   is a native bridge providing accurate battery info, real screen
+   brightness control, wake-lock-style "keep awake", clipboard and
+   gallery-save. Everything degrades gracefully if AndroidApp is
+   missing (e.g. opened in a normal browser).
+   ========================================================= */
+
+const NATIVE = (typeof AndroidApp !== 'undefined') ? AndroidApp : null;
+
+const els = {
+  modeSwitch: document.getElementById('modeSwitch'),
+  localVideo: document.getElementById('localVideo'),
+  remoteVideo: document.getElementById('remoteVideo'),
+  stageEmpty: document.getElementById('stageEmpty'),
+  stageEmptyText: document.getElementById('stageEmptyText'),
+  connStatus: document.getElementById('connStatus'),
+  connDot: document.getElementById('connDot'),
+  connText: document.getElementById('connText'),
+  battPill: document.getElementById('battPill'),
+  battPillText: document.getElementById('battPillText'),
+  darkOverlay: document.getElementById('darkOverlay'),
+  darkOverlayText: document.getElementById('darkOverlayText'),
+
+  connectTitle: document.getElementById('connectTitle'),
+  homeConnectView: document.getElementById('homeConnectView'),
+  viewerConnectView: document.getElementById('viewerConnectView'),
+  homeCode: document.getElementById('homeCode'),
+  copyCodeBtn: document.getElementById('copyCodeBtn'),
+  codeInput: document.getElementById('codeInput'),
+  connectBtn: document.getElementById('connectBtn'),
+
+  gaugeTitle: document.getElementById('gaugeTitle'),
+  battRing: document.getElementById('battRing'),
+  battRingLabel: document.getElementById('battRingLabel'),
+  chargeRow: document.getElementById('chargeRow'),
+  chargeIcon: document.getElementById('chargeIcon'),
+  chargeText: document.getElementById('chargeText'),
+  battFact: document.getElementById('battFact'),
+
+  flipBtn: document.getElementById('flipBtn'),
+  micBtn: document.getElementById('micBtn'),
+  micLabel: document.getElementById('micLabel'),
+  snapBtn: document.getElementById('snapBtn'),
+  stopBtn: document.getElementById('stopBtn'),
+  stopLabel: document.getElementById('stopLabel'),
+
+  bgPanel: document.getElementById('bgPanel'),
+  bgHint: document.getElementById('bgHint'),
+  wakeBtn: document.getElementById('wakeBtn'),
+  wakeLabel: document.getElementById('wakeLabel'),
+  dimBtn: document.getElementById('dimBtn'),
+
+  snapModal: document.getElementById('snapModal'),
+  snapImg: document.getElementById('snapImg'),
+  snapDownload: document.getElementById('snapDownload'),
+  snapClose: document.getElementById('snapClose'),
+
+  toast: document.getElementById('toast'),
+};
+
+const RING_CIRC = 2 * Math.PI * 42; // ~263.9
+
+const state = {
+  mode: 'home',           // 'home' | 'viewer'
+  myCode: null,
+  peer: null,
+  dataConn: null,
+  mediaCall: null,
+  localStream: null,
+  facing: 'environment',  // 'environment' (back) | 'user' (front)
+  micOn: true,
+  streaming: false,
+  awake: false,
+  dim: false,
+  wakeLockWeb: null,      // fallback web Wake Lock when no native bridge
+};
+
+/* ---------------- helpers ---------------- */
+
+function toast(msg){
+  els.toast.textContent = msg;
+  els.toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>els.toast.classList.remove('show'), 2200);
+}
+
+function randomCode(){
+  return String(Math.floor(1000 + Math.random()*9000));
+}
+
+function setConn(statusClass, text){
+  els.connDot.className = 'dot ' + statusClass;
+  els.connText.textContent = text;
+}
+
+function updateBatteryUI(level, charging){
+  const pct = (level === null || level === undefined) ? null : Math.round(level*100);
+  if(pct === null){
+    els.battRingLabel.textContent = '--%';
+    els.battPillText.textContent = '--%';
+    els.battRing.setAttribute('stroke-dasharray', `0 ${RING_CIRC}`);
+    els.battFact.textContent = 'የባትሪ መረጃ የለም';
+    return;
+  }
+  els.battRingLabel.textContent = pct + '%';
+  els.battPillText.textContent = pct + '%';
+  const dash = (pct/100) * RING_CIRC;
+  els.battRing.setAttribute('stroke-dasharray', `${dash} ${RING_CIRC}`);
+  els.battRing.style.stroke = (pct <= 15 && !charging) ? 'var(--bad)' : 'var(--accent)';
+
+  if(charging){
+    els.chargeRow.className = 'charge-row charging';
+    els.chargeText.textContent = 'እየሞላ ነው';
+    els.chargeIcon.innerHTML = '<path d="M11 21v-7H7l6-12v7h4l-6 12z"/>';
+  } else {
+    els.chargeRow.className = 'charge-row discharging';
+    els.chargeText.textContent = 'እየለቀ ነው';
+    els.chargeIcon.innerHTML = '<path d="M16 4H8a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V6a2 2 0 00-2-2zM12 2v2M12 20v2"/>';
+  }
+  if(pct <= 15 && !charging){
+    els.battFact.textContent = '⚠ ባትሪ አነስተኛ ነው';
+  } else {
+    els.battFact.textContent = '\u00A0';
+  }
+}
+
+/* called by Android (MainActivity) on every battery broadcast, home mode only */
+window.onNativeBattery = function(level, charging){
+  if(state.mode !== 'home') return;
+  updateBatteryUI(level, charging);
+  sendBatteryStatus(level, charging);
+};
+
+/* ---------------- mode switching ---------------- */
+
+els.modeSwitch.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-mode]');
+  if(!btn) return;
+  setMode(btn.dataset.mode);
+});
+
+function setMode(mode){
+  if(state.mode === mode) return;
+  teardown();
+  state.mode = mode;
+
+  [...els.modeSwitch.children].forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
+
+  if(mode === 'home'){
+    els.connectTitle.textContent = 'ግንኙነት — ይህ ስልክ "ቤት" ነው';
+    els.homeConnectView.classList.remove('section-hide');
+    els.viewerConnectView.classList.add('section-hide');
+    els.gaugeTitle.textContent = 'የዚህ ስልክ ባትሪ';
+    els.bgPanel.classList.remove('section-hide');
+    els.stageEmptyText.textContent = 'የቤት ካሜራ ለመጀመር "ካሜራ ቀይር" ወይም "ካሜራ አቁም/ጀምር" ይጫኑ';
+    els.localVideo.classList.remove('hidden');
+    els.remoteVideo.classList.add('hidden');
+    initHome();
+    requestBatteryNow();
+  } else {
+    els.connectTitle.textContent = 'ግንኙነት — ይህ ስልክ "የእኔ" ነው';
+    els.homeConnectView.classList.add('section-hide');
+    els.viewerConnectView.classList.remove('section-hide');
+    els.gaugeTitle.textContent = 'የቤት ስልክ ባትሪ';
+    els.bgPanel.classList.add('section-hide');
+    els.stageEmptyText.textContent = 'የቤት ኮድ አስገብተህ "አገናኝ" ተጫን';
+    els.localVideo.classList.add('hidden');
+    els.remoteVideo.classList.remove('hidden');
+    updateBatteryUI(null);
+    initViewer();
+  }
+  setConn('', 'አልተገናኘም');
+  els.stageEmpty.style.display = 'flex';
+}
+
+function teardown(){
+  if(state.localStream){
+    state.localStream.getTracks().forEach(t=>t.stop());
+    state.localStream = null;
+  }
+  if(state.mediaCall){ state.mediaCall.close(); state.mediaCall = null; }
+  if(state.dataConn){ state.dataConn.close(); state.dataConn = null; }
+  if(state.peer){ state.peer.destroy(); state.peer = null; }
+  setAwake(false);
+  setDim(false);
+  state.streaming = false;
+  els.localVideo.srcObject = null;
+  els.remoteVideo.srcObject = null;
+}
+
+/* ---------------- HOME MODE ---------------- */
+
+function initHome(){
+  state.myCode = randomCode();
+  els.homeCode.textContent = state.myCode;
+
+  state.peer = new Peer('nimbus-' + state.myCode, { debug: 0 });
+
+  state.peer.on('open', ()=>{
+    toast('ኮድ ' + state.myCode + ' ተዘጋጅቷል — ይጠብቅ...');
+  });
+
+  state.peer.on('connection', (conn)=>{
+    state.dataConn = conn;
+    wireDataConn();
+    conn.on('open', ()=>{
+      setConn('live', 'ተገናኝቷል');
+      requestBatteryNow();
+    });
+    conn.on('close', ()=>{
+      setConn('bad', 'ግንኙነት ተቋርጧል');
+    });
+  });
+
+  state.peer.on('call', (call)=>{
+    state.mediaCall = call;
+    if(state.localStream){
+      call.answer(state.localStream);
+    } else {
+      call.answer();
+    }
+    call.on('close', ()=>{ state.mediaCall = null; });
+  });
+
+  state.peer.on('error', (err)=>{
+    console.warn(err);
+    if(err.type === 'unavailable-id'){
+      state.myCode = randomCode();
+      els.homeCode.textContent = state.myCode;
+      setTimeout(initHome, 300);
+    } else {
+      toast('የግንኙነት ስህተት: ' + err.type);
+    }
+  });
+
+  state.peer.on('disconnected', ()=>{
+    setConn('bad', 'ግንኙነት ተቋርጧል — እንደገና በመሞከር ላይ');
+    setTimeout(()=>{ if(state.peer && !state.peer.destroyed) state.peer.reconnect(); }, 1500);
+  });
+
+  startCamera();
+}
+
+els.copyCodeBtn.addEventListener('click', ()=>{
+  if(NATIVE && NATIVE.copyText){
+    NATIVE.copyText(state.myCode);
+    return;
+  }
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(state.myCode).then(()=>toast('ኮድ ተቀዳ')).catch(()=>toast('ኮድ: ' + state.myCode));
+  } else {
+    toast('ኮድ: ' + state.myCode);
+  }
+});
+
+/* ---------------- VIEWER MODE ---------------- */
+
+function initViewer(){
+  state.peer = new Peer(undefined, { debug: 0 });
+
+  state.peer.on('open', ()=>{ /* ready */ });
+
+  state.peer.on('error', (err)=>{
+    console.warn(err);
+    if(err.type === 'peer-unavailable'){
+      setConn('bad', 'ኮድ አልተገኘም');
+      toast('ይህ ኮድ ያለው ቤት ስልክ አልተገኘም');
+    } else {
+      toast('የግንኙነት ስህተት: ' + err.type);
+    }
+  });
+
+  state.peer.on('disconnected', ()=>{
+    setTimeout(()=>{ if(state.peer && !state.peer.destroyed) state.peer.reconnect(); }, 1500);
+  });
+}
+
+els.connectBtn.addEventListener('click', ()=>{
+  const code = els.codeInput.value.trim();
+  if(!/^\d{4}$/.test(code)){
+    toast('ባለ 4 ቁጥር ኮድ አስገባ');
+    return;
+  }
+  const remoteId = 'nimbus-' + code;
+  setConn('', 'በማገናኘት ላይ...');
+
+  state.dataConn = state.peer.connect(remoteId, { reliable: true });
+  wireDataConn();
+  state.dataConn.on('open', ()=>{
+    setConn('live', 'ተገናኝቷል');
+    els.stageEmpty.style.display = 'none';
+    toast('ተገናኝቷል');
+  });
+  state.dataConn.on('close', ()=>{
+    setConn('bad', 'ግንኙነት ተቋርጧል');
+    els.stageEmpty.style.display = 'flex';
+  });
+
+  const emptyStream = new MediaStream();
+  state.mediaCall = state.peer.call(remoteId, emptyStream);
+  state.mediaCall.on('stream', (remoteStream)=>{
+    els.remoteVideo.srcObject = remoteStream;
+    els.stageEmpty.style.display = 'none';
+  });
+  state.mediaCall.on('close', ()=>{
+    els.remoteVideo.srcObject = null;
+    els.stageEmpty.style.display = 'flex';
+  });
+  state.mediaCall.on('error', (e)=>console.warn(e));
+});
+
+/* ---------------- DATA CHANNEL (commands + status) ---------------- */
+
+function wireDataConn(){
+  state.dataConn.on('data', (msg)=>{
+    handleDataMessage(msg);
+  });
+}
+
+function send(msg){
+  if(state.dataConn && state.dataConn.open) state.dataConn.send(msg);
+}
+
+function handleDataMessage(msg){
+  if(!msg || !msg.type) return;
+
+  if(state.mode === 'home'){
+    switch(msg.type){
+      case 'cmd-flip': flipCamera(); break;
+      case 'cmd-mic': toggleMic(); break;
+      case 'cmd-stop': toggleStream(); break;
+      case 'cmd-start': toggleStream(); break;
+      case 'cmd-snapshot': takeSnapshot(true); break;
+      case 'cmd-request-battery': requestBatteryNow(); break;
+    }
+  } else {
+    switch(msg.type){
+      case 'battery':
+        updateBatteryUI(msg.level, msg.charging);
+        break;
+      case 'stream-state':
+        if(!msg.on){
+          els.stageEmpty.style.display = 'flex';
+          els.stageEmptyText.textContent = 'የቤት ካሜራ ቆሟል';
+        } else {
+          els.stageEmpty.style.display = 'none';
+        }
+        break;
+      case 'snapshot-data':
+        showSnapshot(msg.data);
+        break;
+      case 'mic-state':
+        els.micLabel.textContent = msg.on ? 'ድምፅ ክፍት' : 'ድምፅ ጠፍ';
+        els.micBtn.classList.toggle('on', msg.on);
+        els.micBtn.classList.toggle('off', !msg.on);
+        break;
+    }
+  }
+}
+
+/* ---------------- CAMERA (home) ---------------- */
+
+async function startCamera(){
+  try{
+    const constraints = {
+      video: { facingMode: state.facing, width:{ideal:1280}, height:{ideal:960} },
+      audio: true
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    if(state.localStream) state.localStream.getTracks().forEach(t=>t.stop());
+    state.localStream = stream;
+    els.localVideo.srcObject = stream;
+    els.stageEmpty.style.display = 'none';
+    state.streaming = true;
+    applyMicState();
+
+    if(state.mediaCall){
+      const senders = state.mediaCall.peerConnection.getSenders();
+      stream.getTracks().forEach(track=>{
+        const sender = senders.find(s=>s.track && s.track.kind===track.kind);
+        if(sender) sender.replaceTrack(track);
+      });
+    }
+    send({type:'stream-state', on:true});
+    els.stopBtn.classList.remove('active');
+    els.stopLabel.textContent = 'ካሜራ አቁም';
+  }catch(err){
+    console.warn(err);
+    toast('ካሜራ/ማይክ ማግኘት አልተቻለም — ፍቃድ ይፈቀዱ');
+  }
+}
+
+function stopCameraTracks(){
+  if(state.localStream){
+    state.localStream.getTracks().forEach(t=>t.stop());
+  }
+  els.localVideo.srcObject = null;
+  state.streaming = false;
+  els.stopBtn.classList.add('active');
+  els.stopLabel.textContent = 'ካሜራ ጀምር';
+  els.stageEmpty.style.display = 'flex';
+  els.stageEmptyText.textContent = 'ካሜራ ቆሟል';
+  send({type:'stream-state', on:false});
+}
+
+async function flipCamera(){
+  if(state.mode === 'viewer'){
+    send({type:'cmd-flip'});
+    toast('የካሜራ ለውጥ ተልኳል');
+    return;
+  }
+  state.facing = state.facing === 'environment' ? 'user' : 'environment';
+  if(state.streaming) await startCamera();
+}
+els.flipBtn.addEventListener('click', flipCamera);
+
+function toggleMic(){
+  if(state.mode === 'viewer'){
+    send({type:'cmd-mic'});
+    return;
+  }
+  state.micOn = !state.micOn;
+  applyMicState();
+}
+function applyMicState(){
+  if(state.localStream){
+    state.localStream.getAudioTracks().forEach(t=>t.enabled = state.micOn);
+  }
+  els.micLabel.textContent = state.micOn ? 'ድምፅ ክፍት' : 'ድምፅ ጠፍ';
+  els.micBtn.classList.toggle('on', state.micOn);
+  els.micBtn.classList.toggle('off', !state.micOn);
+  send({type:'mic-state', on:state.micOn});
+}
+els.micBtn.addEventListener('click', toggleMic);
+
+function toggleStream(){
+  if(state.mode === 'viewer'){
+    send({type: state.streaming ? 'cmd-stop' : 'cmd-start'});
+    return;
+  }
+  if(state.streaming){
+    stopCameraTracks();
+  } else {
+    startCamera();
+  }
+}
+els.stopBtn.addEventListener('click', toggleStream);
+
+/* ---------------- SNAPSHOT ---------------- */
+
+function takeSnapshot(sendToRemote){
+  const video = state.mode==='home' ? els.localVideo : els.remoteVideo;
+  if(!video.videoWidth){
+    toast('ምንም ምስል የለም');
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  const maxW = 800;
+  const scale = Math.min(1, maxW / video.videoWidth);
+  canvas.width = video.videoWidth * scale;
+  canvas.height = video.videoHeight * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+
+  if(sendToRemote){
+    send({type:'snapshot-data', data: dataUrl});
+    toast('ፎቶ ተልኳል');
+  } else {
+    showSnapshot(dataUrl);
+  }
+}
+
+function showSnapshot(dataUrl){
+  els.snapImg.src = dataUrl;
+  els.snapDownload.href = dataUrl;
+  els.snapModal.classList.remove('hidden');
+
+  if(NATIVE && NATIVE.saveImage){
+    els.snapDownload.textContent = 'በGallery ያስቀምጥ';
+    els.snapDownload.onclick = (e)=>{
+      e.preventDefault();
+      NATIVE.saveImage(dataUrl);
+    };
+  } else {
+    els.snapDownload.textContent = 'አውርድ';
+    els.snapDownload.removeAttribute('onclick');
+    els.snapDownload.onclick = null;
+  }
+}
+els.snapClose.addEventListener('click', ()=>els.snapModal.classList.add('hidden'));
+
+els.snapBtn.addEventListener('click', ()=>{
+  if(state.mode === 'home'){
+    takeSnapshot(false);
+  } else {
+    if(els.remoteVideo.srcObject && els.remoteVideo.videoWidth){
+      takeSnapshot(false);
+    } else {
+      send({type:'cmd-snapshot'});
+      toast('ፎቶ እየተጠየቀ ነው...');
+    }
+  }
+});
+
+/* ---------------- BATTERY (home) ---------------- */
+
+function requestBatteryNow(){
+  if(state.mode !== 'home') return;
+  if(NATIVE && NATIVE.getBatteryJson){
+    try{
+      const data = JSON.parse(NATIVE.getBatteryJson());
+      updateBatteryUI(data.level, data.charging);
+      sendBatteryStatus(data.level, data.charging);
+      return;
+    }catch(e){ /* fall through */ }
+  }
+  if('getBattery' in navigator){
+    navigator.getBattery().then(battery=>{
+      const report = ()=>{
+        updateBatteryUI(battery.level, battery.charging);
+        sendBatteryStatus(battery.level, battery.charging);
+      };
+      battery.addEventListener('levelchange', report);
+      battery.addEventListener('chargingchange', report);
+      report();
+    }).catch(()=>updateBatteryUI(null));
+  } else {
+    updateBatteryUI(null);
+  }
+}
+
+function sendBatteryStatus(level, charging){
+  if(state.mode !== 'home') return;
+  send({type:'battery', level:level, charging:charging});
+}
+
+/* ---------------- WAKE / SCREEN CONTROL (home) ---------------- */
+
+function setAwake(on){
+  state.awake = on;
+  if(NATIVE && NATIVE.setKeepAwake){
+    NATIVE.setKeepAwake(on);
+  } else if(on){
+    if('wakeLock' in navigator){
+      navigator.wakeLock.request('screen').then(lock=>{
+        state.wakeLockWeb = lock;
+      }).catch(()=>toast('Wake Lock አልተቻለም'));
+    } else {
+      toast('ይህ environment Wake Lock አይደግፍም');
+    }
+  } else {
+    if(state.wakeLockWeb){
+      state.wakeLockWeb.release().catch(()=>{});
+      state.wakeLockWeb = null;
+    }
+  }
+  els.wakeBtn.classList.toggle('on', on);
+  els.wakeLabel.textContent = on ? 'ክትትል ቆሞ ነው (ይጫኑ)' : 'ክትትል ጀምር (ስክሪን ክፍት)';
+}
+els.wakeBtn.addEventListener('click', ()=>setAwake(!state.awake));
+
+function setDim(on){
+  state.dim = on;
+  if(NATIVE && NATIVE.setDim){
+    NATIVE.setDim(on);
+    if(on) els.darkOverlay.classList.remove('hidden');
+    else els.darkOverlay.classList.add('hidden');
+  } else {
+    if(on) els.darkOverlay.classList.remove('hidden');
+    else els.darkOverlay.classList.add('hidden');
+  }
+}
+els.dimBtn.addEventListener('click', ()=>setDim(true));
+els.darkOverlay.addEventListener('click', ()=>setDim(false));
+
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible' && state.mode==='home' && state.awake && NATIVE && NATIVE.setKeepAwake){
+    NATIVE.setKeepAwake(true);
+  }
+});
+
+/* ---------------- init ---------------- */
+if(!NATIVE){
+  els.bgHint.textContent += ' (ይህ ድረ-ገጽ መደበኛ አሳሽ ላይ እየሰራ ነው — የተወሰኑ ባህሪያት በAndroid app ላይ ብቻ ሙሉ ይሰራሉ።)';
+}
+setMode('home');
+</script>
+</body>
+</html>

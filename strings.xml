@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Nimbus Link</string>
+    <string name="permission_denied">ካሜራ/ድምፅ ፍቃድ ካልሰጡ ይህ ባህሪ አይሰራም። ከስልክ ቅንብር (Settings) ውስጥ ፍቃድ መስጠት ይቻላል።</string>
+    <string name="copied">ኮድ ተቀዳ</string>
+    <string name="photo_saved">ፎቶ በGallery/NimbusLink ውስጥ ተቀምጧል</string>
+    <string name="monitor_channel_name">Nimbus Monitor</string>
+    <string name="monitor_running_title">Nimbus Link ገባሪ ነው</string>
+    <string name="monitor_running_text">ካሜራ እና ግንኙነት በመስራት ላይ ናቸው</string>
+</resources>
